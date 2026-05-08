@@ -1,6 +1,8 @@
 import unittest
 
 from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
 
 
 class NewVisitorTest(unittest.TestCase):
@@ -23,10 +25,25 @@ class NewVisitorTest(unittest.TestCase):
             f'Browser title was "{self.browser.title}"',
         )
 
+        # 首页邀请他录入一个待办事项
+        header_text = self.browser.find_element(By.TAG_NAME, "h1").text
+        self.assertEqual("Your To-Do list", header_text)
+
         # 应用有一个输入框来输入待办事项
+        inputbox = self.browser.find_element(By.ID, "id_new_item")
+        self.assertEqual(
+            "Enter a to-do item",
+            inputbox.get_attribute("placeholder"),
+        )
+
         # 他输入了“Buy flowers”
+        inputbox.send_keys("Buy flowers")
+        inputbox.send_keys(Keys.ENTER)
+
         # 他按下回车后，页面更新了
         # 待办事项中显示了“1: Buy flowers”
+        table = self.browser.find_element(By.ID, "id_list_table")
+        self.assertIn("1: Buy flowers", table.text)
 
         # 他又输入了“Send a gift to Lisi”
         # 按下回车后页面再次更新，显示了两个事项
