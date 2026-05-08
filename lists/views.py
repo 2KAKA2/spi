@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 
 from lists.models import Item
 
@@ -8,10 +8,6 @@ def home_page(request):
         item_text = request.POST["item_text"]
         if item_text:
             Item.objects.create(text=item_text)
-        return render(
-            request,
-            "home.html",
-            {"new_item_text": item_text},
-        )
+        return redirect("/")
 
     return render(request, "home.html")
