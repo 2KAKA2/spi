@@ -19,53 +19,61 @@ class NewVisitorTest(unittest.TestCase):
         rows = table.find_elements(By.TAG_NAME, "tr")
         self.assertIn(row_text, [row.text for row in rows])
 
+    def get_item_input_box(self):
+        return self.browser.find_element(By.ID, "id_new_item")
+
     def test_can_start_a_todo_list(self):
-        # 张三听说有一个在线待办事项的应用
-        # 他去看了这个应用的首页
         self.browser.get("http://localhost:8000")
+        self.assertIn("To-Do", self.browser.title)
 
-        # 他注意到网页标题里包含“To-Do”这个词
-        self.assertIn(
-            "To-Do",
-            self.browser.title,
-            f'Browser title was "{self.browser.title}"',
-        )
-
-        # 首页邀请他录入一个待办事项
         header_text = self.browser.find_element(By.TAG_NAME, "h1").text
         self.assertEqual("Your To-Do list", header_text)
 
-        # 应用有一个输入框来输入待办事项
-        inputbox = self.browser.find_element(By.ID, "id_new_item")
-        self.assertEqual(
-            "Enter a to-do item",
-            inputbox.get_attribute("placeholder"),
-        )
-
-        # 他输入了“Buy flowers”
+        inputbox = self.get_item_input_box()
+        self.assertEqual("Enter a to-do item", inputbox.get_attribute("placeholder"))
         inputbox.send_keys("Buy flowers")
         inputbox.send_keys(Keys.ENTER)
         time.sleep(1)
-
-        # 他按下回车后，页面更新了
-        # 待办事项中显示了“1: Buy flowers”
         self.check_for_row_in_list_table("1: Buy flowers")
 
-        # 他又输入了“Send a gift to Lisi”
-        inputbox = self.browser.find_element(By.ID, "id_new_item")
+        inputbox = self.get_item_input_box()
         inputbox.send_keys("Send a gift to Lisi")
         inputbox.send_keys(Keys.ENTER)
         time.sleep(1)
-
-        # 按下回车后页面再次更新，显示了两个事项
         self.check_for_row_in_list_table("1: Buy flowers")
         self.check_for_row_in_list_table("2: Send a gift to Lisi")
 
-        # 他想知道网站是否会记住他的清单
-        # 网站为他生成了一个唯一 URL
+    def test_multiple_users_can_start_lists_at_different_urls(self):
+        self.browser.get("http://localhost:8000")
+        inputbox = self.get_item_input_box()
+        inputbox.send_keys("Buy flowers")
+        inputbox.send_keys(Keys.ENTER)
+        time.sleep(1)
+        self.check_for_row_in_list_table("1: Buy flowers")
 
-        # 他访问那个 URL，发现待办事项还在
-        # 于是他知道这个网站会记住他的清单
+        zhangsan_list_url = self.browser.current_url
+        self.assertRegex(zhangsan_list_url, "/lists/.+")
+
+        self.browser.quit()
+        self.browser = webdriver.Chrome()
+
+        self.browser.get("http://localhost:8000")
+        page_text = self.browser.find_element(By.TAG_NAME, "body").text
+        self.assertNotIn("Buy flowers", page_text)
+
+        inputbox = self.get_item_input_box()
+        inputbox.send_keys("Buy milk")
+        inputbox.send_keys(Keys.ENTER)
+        time.sleep(1)
+        self.check_for_row_in_list_table("1: Buy milk")
+
+        wangwu_list_url = self.browser.current_url
+        self.assertRegex(wangwu_list_url, "/lists/.+")
+        self.assertNotEqual(wangwu_list_url, zhangsan_list_url)
+
+        page_text = self.browser.find_element(By.TAG_NAME, "body").text
+        self.assertNotIn("Buy flowers", page_text)
+        self.assertIn("Buy milk", page_text)
 
 
 if __name__ == "__main__":
