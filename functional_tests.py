@@ -75,6 +75,28 @@ class NewVisitorTest(unittest.TestCase):
         self.assertNotIn("Buy flowers", page_text)
         self.assertIn("Buy milk", page_text)
 
+    def test_layout_and_styling(self):
+        self.browser.set_window_size(1024, 768)
+
+        self.browser.get("http://localhost:8000")
+        inputbox = self.get_item_input_box()
+        self.assertAlmostEqual(
+            inputbox.location["x"] + inputbox.size["width"] / 2,
+            512,
+            delta=10,
+        )
+
+        inputbox.send_keys("testing")
+        inputbox.send_keys(Keys.ENTER)
+        time.sleep(1)
+
+        inputbox = self.get_item_input_box()
+        self.assertAlmostEqual(
+            inputbox.location["x"] + inputbox.size["width"] / 2,
+            512,
+            delta=10,
+        )
+
 
 if __name__ == "__main__":
     unittest.main(warnings="ignore")
