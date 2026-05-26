@@ -1,14 +1,24 @@
+import os
 import time
-import unittest
 
+from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 
 
-class NewVisitorTest(unittest.TestCase):
+class NewVisitorTest(StaticLiveServerTestCase):
     def setUp(self):
         self.browser = webdriver.Chrome()
+        staging_server = os.environ.get("STAGING_SERVER") or os.environ.get("REAL_SERVER")
+        if staging_server:
+            self.server_url = (
+                staging_server
+                if staging_server.startswith("http")
+                else f"http://{staging_server}"
+            )
+        else:
+            self.server_url = self.live_server_url
 
     def tearDown(self):
         if hasattr(self, "browser"):
@@ -23,11 +33,11 @@ class NewVisitorTest(unittest.TestCase):
         return self.browser.find_element(By.ID, "id_new_item")
 
     def test_can_start_a_todo_list(self):
-        self.browser.get("http://localhost:8000")
+        self.browser.get(self.server_url)
         self.assertIn("To-Do", self.browser.title)
 
         header_text = self.browser.find_element(By.TAG_NAME, "h1").text
-        self.assertEqual("Your To-Do list", header_text)
+        self.assertEqual("Start a new To-Do list", header_text)
 
         inputbox = self.get_item_input_box()
         self.assertEqual("Enter a to-do item", inputbox.get_attribute("placeholder"))
@@ -44,7 +54,7 @@ class NewVisitorTest(unittest.TestCase):
         self.check_for_row_in_list_table("2: Send a gift to Lisi")
 
     def test_multiple_users_can_start_lists_at_different_urls(self):
-        self.browser.get("http://localhost:8000")
+        self.browser.get(self.server_url)
         inputbox = self.get_item_input_box()
         inputbox.send_keys("Buy flowers")
         inputbox.send_keys(Keys.ENTER)
@@ -57,7 +67,7 @@ class NewVisitorTest(unittest.TestCase):
         self.browser.quit()
         self.browser = webdriver.Chrome()
 
-        self.browser.get("http://localhost:8000")
+        self.browser.get(self.server_url)
         page_text = self.browser.find_element(By.TAG_NAME, "body").text
         self.assertNotIn("Buy flowers", page_text)
 
@@ -78,7 +88,7 @@ class NewVisitorTest(unittest.TestCase):
     def test_layout_and_styling(self):
         self.browser.set_window_size(1024, 768)
 
-        self.browser.get("http://localhost:8000")
+        self.browser.get(self.server_url)
         inputbox = self.get_item_input_box()
         self.assertAlmostEqual(
             inputbox.location["x"] + inputbox.size["width"] / 2,
@@ -96,7 +106,3 @@ class NewVisitorTest(unittest.TestCase):
             512,
             delta=10,
         )
-
-
-if __name__ == "__main__":
-    unittest.main(warnings="ignore")
